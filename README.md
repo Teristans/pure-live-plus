@@ -9,7 +9,7 @@
 
 | 脚本 | 用途 | 版本 | 一键安装 |
 |---|---|---|---|
-| 纯净直播（修改自用版） | 斗鱼 / 虎牙 / B站 / 抖音**直播**精简、自动最高画质 | v6.0.0 | [安装](https://github.com/Teristans/pure-live-plus/releases/download/pure-live-v6.0.0/pure-live.user.js) |
+| 纯净直播（修改自用版） | 斗鱼 / 虎牙 / B站 / 抖音**直播**精简、自动最高画质、屏蔽礼物与 PK 条 | v6.1.0 | [安装](https://github.com/Teristans/pure-live-plus/releases/download/pure-live-v6.1.0/pure-live.user.js) |
 | [抖音网页版精简版](https://github.com/Teristans/douyin-pure) | 抖音**网页版视频**精简、清晰度智能 1080、搜索与频道收在右侧竖排图标列 | v1.5.0 | [安装](https://github.com/Teristans/douyin-pure/releases/download/douyin-pure-v1.5.0/douyin-pure.user.js) |
 
 Release 页：https://github.com/Teristans/pure-live-plus/releases
@@ -30,6 +30,30 @@ Release 页：https://github.com/Teristans/pure-live-plus/releases
   - **斗鱼 / B站**：进入直播间后默认选择原生菜单中最高可用画质，主动展开延迟加载的画质菜单，兼容晚于 10 秒完成初始化的播放器；自动选择成功后停止干预，保留用户后续手动选择；关闭开关时不操作菜单。
   - **虎牙**：按 `iSortValue` 选择最高画质，解锁扫码限制（status=4），保留原画 `iBitRate=0`，通过 `unsafeWindow` 使用页面自身 jQuery；画质处理提前启动，避免播放器容器延迟创建时中断。
 - 构建配置固定 `vite` / `vitest` 版本，恢复正常生产构建。
+
+### v6.1.0
+
+**斗鱼：彻底屏蔽屏幕中下方的 PK 条及整套 PK 浮层**（`src/site/douyu/restyle.css`）
+
+斗鱼新版 PK 界面的外层容器换成了 React portal，老选择器 `#js-player-above-controller` 只盖住旧一层，
+新层与挂到 body 上的收起胶囊、排名、规则弹窗都漏在外面。这一版按语义属性一次屏蔽：
+
+- **PK 条与占位**：`[data-role="react-pk-layer"]`、`[data-testid="pk-layer"]`、`two-team-pk-bar` / `multi-team-pk-bar`
+- **PK 视频 HUD**：`[data-role="pk-video-hud"]`（分屏区域、头像、分数等占位）
+- **body 上的浮层与弹窗**：收起胶囊 `pk-mini-bar`（可拖拽的那个）、`#pk-ranking-overlay`、`aria-label` 以 `PK` 开头的规则/段位/结果弹窗
+- **旧版 PK 横条兜底**：`PkView` / `MorePk` / `RandomPKBar` / `SameRoomPk` / `PKBanner` / `MPK-` / `pk-effect` 等类名前缀
+
+这些容器没有稳定类名（CSS Module 带哈希后缀），所以只认 `data-role` / `data-testid` / `id` / `aria-label`
+语义属性和类名前缀，不用 `[class*="pk"]` 这类会误伤的写法。整层 `display:none !important`：
+
+- 占位（控制条上方 16px 的槽位与缩放层）随容器一起消失，控制条回到紧贴视频底边，不留空白；
+- 元素不在渲染树里，点击、拖拽、展开这些触发都接不到，也没有残留的浮层遮挡或误触；
+- 纯 CSS、无定时器、不写入页面状态、不删 React 管理的节点（避免更新时报错）。
+
+验证：`tests/douyu-pk.test.mjs` 6 项（jsdom 读计算样式，PK 条/占位/HUD/胶囊/排名/规则弹窗/旧横条均为
+`display:none`，播放器、视频、控制条不受影响）；全量 91 项通过，lint 0 error。另在真实斗鱼直播间用
+headless Edge 注入成品脚本：整页 1440×900 无滚动条、控制条仍贴底，向 DOM 塞入 PK 条 / 胶囊 / 排名 /
+规则弹窗假节点后全部 `display:none`，底部中点取元素命中不到任何 PK 元素。
 
 ### v6.0.0
 
@@ -215,6 +239,7 @@ v5.3.3 的做法是「旁听页面自己的进房请求」，实测不成立：�
 - 屏蔽所有送礼物信息（弹幕/聊天里的「送出 xxx」）
 - 屏蔽礼物特效、礼物飘屏、礼物面板与礼物按钮
 - 屏蔽福袋 / 红包 / 抽奖入口
+- **屏蔽 PK 条及整套 PK 浮层**：底部中下方的 PK 条（双方血条/分数）、收起后的拖拽胶囊、PK 任务提示、PK 结果与段位弹窗、PK 排名浮层、PK 规则分页，以及视频内的 PK 分屏/头像 HUD 与旧版 PK 横条；占位层一并移除，不留空槽、不响应点击拖拽
 
 ### 🐯虎牙（huya）
 
@@ -241,6 +266,7 @@ pnpm run test:douyin-quality  # 抖音画质测试（7 项）
 pnpm run test:douyin-follow   # 抖音关注按钮测试（24 项）
 pnpm run test:douyin-feed     # 抖音推荐流按钮测试（10 项）
 pnpm run test:douyu-gift      # 斗鱼礼物/福袋屏蔽测试（11 项）
+pnpm run test:douyu-pk        # 斗鱼 PK 条/浮层屏蔽测试（6 项）
 pnpm run test:all             # 以上全部
 ```
 
@@ -250,8 +276,8 @@ pnpm run test:all             # 以上全部
 
 **纯净直播（本脚本）**
 
-- 一键安装：[pure-live.user.js v6.0.0](https://github.com/Teristans/pure-live-plus/releases/download/pure-live-v6.0.0/pure-live.user.js)
-- Release 说明：[pure-live-v6.0.0](https://github.com/Teristans/pure-live-plus/releases/tag/pure-live-v6.0.0)
+- 一键安装：[pure-live.user.js v6.1.0](https://github.com/Teristans/pure-live-plus/releases/download/pure-live-v6.1.0/pure-live.user.js)
+- Release 说明：[pure-live-v6.1.0](https://github.com/Teristans/pure-live-plus/releases/tag/pure-live-v6.1.0)
 - 或自行构建：`pnpm install && pnpm build` 后导入 `dist/pure-live.user.js`
 - 安装后请只启用一份脚本（原版或本修改版二选一），避免重复执行
 
@@ -268,7 +294,7 @@ pnpm run test:all             # 以上全部
 
 - `@namespace` / `@homepage` / `@source`：`https://github.com/Teristans/pure-live-plus`
 - `@name`：纯净直播（pure live）修改自用版
-- `@version`：`6.0.0`
+- `@version`：`6.1.0`
 - `@license`：GPL-3.0-or-later
 
 当前发布状态：
@@ -283,5 +309,6 @@ pnpm run test:all             # 以上全部
 - [x] `pure-live-v5.3.6` 已发布：斗鱼改为自动勾选播放器设置里的 7 个屏蔽开关，礼物特效 / 福袋口令由斗鱼自己在数据层过滤，按文案删 DOM 降为兜底。
 - [x] `pure-live-v5.3.7` 已发布：「下一个」改为按 `/webcast/feed/` 的房间短号直接进下一个直播间，「去推荐流」改跳抖音短视频推荐流，两个图标一并更换。
 - [x] `pure-live-v6.0.0` 已发布：版本线提到 6.0；脚本行为与 v5.3.7 一致，抖音网页版精简版改在独立仓库发布（`douyin-pure`，v1.5.0）。
+- [x] `pure-live-v6.1.0` 已发布：斗鱼屏蔽底部 PK 条及整套 PK 浮层（PK 条/收起胶囊/任务提示/排名/规则与结果弹窗/PK 视频 HUD/旧版横条），占位一并移除。
 - [x] `LICENSE` 与原作者、修复贡献者署名完整保留。
-- [x] `@version` 从 `5.2.16` 升到 `6.0.0`（`5.3.0` 为首次发布的功能版本），作为本仓库的独立版本线。
+- [x] `@version` 从 `5.2.16` 升到 `6.1.0`（`5.3.0` 为首次发布的功能版本），作为本仓库的独立版本线。

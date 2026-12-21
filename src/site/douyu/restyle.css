@@ -21,7 +21,6 @@ aside,
 #bc3,
 #bc3-bgblur,
 #js-player-dialog,
-#js-player-above-controller,
 #js-layout-fixed-buff,
 #js-room-top-banner,
 #js-layout-fixed-right,
@@ -43,6 +42,44 @@ aside,
 [class^="toggle__"],
 [class^="quickChatBarView-"],
 [class^="fullScreenSendor-"] {
+  display: none !important;
+}
+
+/*
+ * 屏蔽 PK：底部中下方的 PK 条、收起胶囊、任务/结果/段位/规则弹窗、PK 排名浮层、PK 视频 HUD。
+ *
+ * 斗鱼的 PK 由 React 通过 portal 渲染，分三处：播放器内 .case 下的 [data-role="react-pk-layer"]
+ * （PK 条本体与占位）、视频内的 [data-role="pk-video-hud"]（PK 分屏/头像/分数浮层），
+ * 以及直接挂到 body 上的小窗与弹窗（data-testid / id / aria-label 带 pk）。
+ * 这几处没有稳定类名（类名是带哈希后缀的 CSS Module），只能认 data-* 语义属性与 id 前缀。
+ *
+ * 整层 display:none：占位的 16px 槽位一起消失，控制条回到紧贴视频底边，不留空白；
+ * 元素不在渲染树里，点击/拖拽/展开这些触发也都接不到。不要用 visibility（会留空位），
+ * 也不要删节点（React 之后更新会报错）。
+ */
+#js-player-above-controller,
+[data-role="react-pk-layer"],
+[data-role="pk-video-hud"],
+[data-role^="pk-"],
+[data-testid^="pk-"],
+[data-testid="two-team-pk-bar"],
+[data-testid="multi-team-pk-bar"],
+[id^="pk-"],
+[aria-label^="PK"],
+[class^="pkLayer__"],
+[class^="pkLayer-"],
+.PkView,
+.MorePk,
+[class^="PkView"],
+[class^="MorePk"],
+[class^="RandomPKBar"],
+[class^="SameRoomPk"],
+[class^="PKBanner"],
+[class^="BannerPK"],
+[class^="PKCommonState"],
+[class^="MPK-"],
+[class^="GiftVotePK"],
+[class^="pk-effect"] {
   display: none !important;
 }
 

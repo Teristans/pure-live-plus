@@ -1,6 +1,6 @@
 {
   "name": "pure-live",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "private": true,
   "description": "pure live",
   "license": "GPL-3.0-or-later",
@@ -18,6 +18,7 @@
     "test:douyin-follow": "node --test tests/douyin-follow.test.mjs",
     "test:douyin-feed": "node --test tests/douyin-feed.test.mjs",
     "test:douyu-gift": "node --test tests/douyu-gift.test.mjs",
+    "test:douyu-pk": "node --test tests/douyu-pk.test.mjs",
     "test:all": "node --test \"tests/*.test.mjs\"",
     "dev": "vp dev",
     "build": "vp build",
