@@ -19,6 +19,7 @@ import { swt } from "@/common/utils";
 import mountVue from "@/components";
 import { autoHighestImage, dbClick, sendBulletChatFn } from "@/site/douyin/core";
 import { douyinFollow } from "@/site/douyin/follow";
+import { startDouyinShield } from "@/site/douyin/shield";
 
 const PLAYER_SELECTOR = '#_douyin_live_scroll_container_, [data-e2e="live-player"]';
 
@@ -33,6 +34,8 @@ export default async function pureDouyin() {
     import("@/site/douyin/restyle.css").catch((e) => console.error(e));
     autoHighestImage();
     douyinFollow.start(document);
+    // 进房默认：礼物设置勾上「屏蔽礼物特效」，弹幕设置关掉「送礼信息」「福袋口令」
+    startDouyinShield({ document, shouldApply: () => swt.script.isOn() });
     dbClick(player);
   }
 }

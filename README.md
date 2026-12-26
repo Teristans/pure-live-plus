@@ -9,7 +9,7 @@
 
 | 脚本 | 用途 | 版本 | 一键安装 |
 |---|---|---|---|
-| 纯净直播（修改自用版） | 斗鱼 / 虎牙 / B站 / 抖音**直播**精简、自动最高画质、屏蔽礼物与 PK 条 | v6.1.0 | [安装](https://github.com/Teristans/pure-live-plus/releases/download/pure-live-v6.1.0/pure-live.user.js) |
+| 纯净直播（修改自用版） | 斗鱼 / 虎牙 / B站 / 抖音**直播**精简、自动最高画质、屏蔽礼物与 PK 条、抖音直播自动关送礼信息/福袋口令 | v6.2.0 | [安装](https://github.com/Teristans/pure-live-plus/releases/download/pure-live-v6.2.0/pure-live.user.js) |
 | [抖音网页版精简版](https://github.com/Teristans/douyin-pure) | 抖音**网页版视频**精简、清晰度智能 1080、搜索与频道收在右侧竖排图标列 | v1.5.0 | [安装](https://github.com/Teristans/douyin-pure/releases/download/douyin-pure-v1.5.0/douyin-pure.user.js) |
 
 Release 页：https://github.com/Teristans/pure-live-plus/releases
@@ -30,6 +30,28 @@ Release 页：https://github.com/Teristans/pure-live-plus/releases
   - **斗鱼 / B站**：进入直播间后默认选择原生菜单中最高可用画质，主动展开延迟加载的画质菜单，兼容晚于 10 秒完成初始化的播放器；自动选择成功后停止干预，保留用户后续手动选择；关闭开关时不操作菜单。
   - **虎牙**：按 `iSortValue` 选择最高画质，解锁扫码限制（status=4），保留原画 `iBitRate=0`，通过 `unsafeWindow` 使用页面自身 jQuery；画质处理提前启动，避免播放器容器延迟创建时中断。
 - 构建配置固定 `vite` / `vitest` 版本，恢复正常生产构建。
+
+### v6.2.0
+
+**抖音直播：进房自动设置「礼物设置 / 弹幕设置」里的三个开关**（`src/site/douyin/shield.js`）
+
+- 礼物设置：「屏蔽礼物特效」→ **打开**
+- 弹幕设置：「送礼信息」→ **关闭**，「福袋口令」→ **关闭**
+
+这两组开关在抖音直播页面里是点开 / 悬停对应图标后才渲染的，类名全是哈希（`dNuSIvAp`、`SpsbqNUm` 等），
+所以按「开关文案 + 同行的开关轨道」定位，不写死哈希类名：
+
+- 状态判断优先看轨道计算样式的背景色（打开是品牌红 `rgb(254, 44, 85)`，关闭是半透明白），读不出再看圆点位移；
+  两种情况都判断不了就不点，绝不盲点来回切。
+- 用合成的 `pointerover/mouseover/mousedown/mouseup/click` 打开面板，面板出现后立刻把它设为不可见，
+  点完开关再派发 `mouseout/mouseleave/pointerleave` 让它收起，用户看不到面板闪动。
+- 面板 / 控制栏晚挂载时每秒重试（最长 60 秒）；每个开关最多点 3 次，面板最多尝试打开 5 次，避免死循环。
+- 幂等：已经是目标状态就不点；状态正确后收工，不残留打开的浮层。
+
+验证：`tests/douyin-shield.test.mjs` 7 项（定位、状态识别、自动设置三个开关并收起面板、幂等、
+状态未知不点、无图标不报错、面板打不开时限制重试）；全量 98 项通过，lint 0 error。
+另在真实抖音直播间（`live.douyin.com`）用 headless Edge 注入构建产物：注入后无残留面板，
+再点开核实「屏蔽礼物特效」为 `rgb(254, 44, 85)`（开），「送礼信息」「福袋口令」为半透明白（关）。
 
 ### v6.1.0
 
@@ -251,6 +273,7 @@ v5.3.3 的做法是「旁听页面自己的进房请求」，实测不成立：�
 ### 🎶抖音直播（douyin）
 
 - 进入直播间自动选最高画质（原画优先，按文字识别，不依赖哈希类名）
+- 进房自动设置「礼物设置 → 屏蔽礼物特效」为开，并把「弹幕设置 → 送礼信息、福袋口令」关掉（面板在后台静默操作，不闪）
 - 悬浮面板上有心形关注图标（空心红心=未关注，实心蓝心=已关注），点击即关注/取消关注；初始状态取自进房接口（`follow_info.follow_status`），点击结果以关注接口返回为准，失败原因显示在悬停提示里
 - 悬浮面板上有「下一个推荐直播间」（播放器的「下一个」符号）和「去抖音推荐流」（播放框）两个按钮：前者用 `/webcast/feed/` 取一个没看过的房间短号，直接进 `live.douyin.com/<短号>`；后者跳抖音网页版短视频推荐流 `www.douyin.com/?recommend=1`
 
@@ -267,6 +290,7 @@ pnpm run test:douyin-follow   # 抖音关注按钮测试（24 项）
 pnpm run test:douyin-feed     # 抖音推荐流按钮测试（10 项）
 pnpm run test:douyu-gift      # 斗鱼礼物/福袋屏蔽测试（11 项）
 pnpm run test:douyu-pk        # 斗鱼 PK 条/浮层屏蔽测试（6 项）
+pnpm run test:douyin-shield   # 抖音直播礼物/弹幕设置自动开关测试（7 项）
 pnpm run test:all             # 以上全部
 ```
 
@@ -276,8 +300,8 @@ pnpm run test:all             # 以上全部
 
 **纯净直播（本脚本）**
 
-- 一键安装：[pure-live.user.js v6.1.0](https://github.com/Teristans/pure-live-plus/releases/download/pure-live-v6.1.0/pure-live.user.js)
-- Release 说明：[pure-live-v6.1.0](https://github.com/Teristans/pure-live-plus/releases/tag/pure-live-v6.1.0)
+- 一键安装：[pure-live.user.js v6.2.0](https://github.com/Teristans/pure-live-plus/releases/download/pure-live-v6.2.0/pure-live.user.js)
+- Release 说明：[pure-live-v6.2.0](https://github.com/Teristans/pure-live-plus/releases/tag/pure-live-v6.2.0)
 - 或自行构建：`pnpm install && pnpm build` 后导入 `dist/pure-live.user.js`
 - 安装后请只启用一份脚本（原版或本修改版二选一），避免重复执行
 
@@ -294,7 +318,7 @@ pnpm run test:all             # 以上全部
 
 - `@namespace` / `@homepage` / `@source`：`https://github.com/Teristans/pure-live-plus`
 - `@name`：纯净直播（pure live）修改自用版
-- `@version`：`6.1.0`
+- `@version`：`6.2.0`
 - `@license`：GPL-3.0-or-later
 
 当前发布状态：
@@ -310,5 +334,6 @@ pnpm run test:all             # 以上全部
 - [x] `pure-live-v5.3.7` 已发布：「下一个」改为按 `/webcast/feed/` 的房间短号直接进下一个直播间，「去推荐流」改跳抖音短视频推荐流，两个图标一并更换。
 - [x] `pure-live-v6.0.0` 已发布：版本线提到 6.0；脚本行为与 v5.3.7 一致，抖音网页版精简版改在独立仓库发布（`douyin-pure`，v1.5.0）。
 - [x] `pure-live-v6.1.0` 已发布：斗鱼屏蔽底部 PK 条及整套 PK 浮层（PK 条/收起胶囊/任务提示/排名/规则与结果弹窗/PK 视频 HUD/旧版横条），占位一并移除。
+- [x] `pure-live-v6.2.0` 已发布：抖音直播进房自动打开「礼物设置 → 屏蔽礼物特效」，关闭「弹幕设置 → 送礼信息 / 福袋口令」。
 - [x] `LICENSE` 与原作者、修复贡献者署名完整保留。
-- [x] `@version` 从 `5.2.16` 升到 `6.1.0`（`5.3.0` 为首次发布的功能版本），作为本仓库的独立版本线。
+- [x] `@version` 从 `5.2.16` 升到 `6.2.0`（`5.3.0` 为首次发布的功能版本），作为本仓库的独立版本线。

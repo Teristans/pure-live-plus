@@ -1,6 +1,6 @@
 {
   "name": "pure-live",
-  "version": "6.1.0",
+  "version": "6.2.0",
   "private": true,
   "description": "pure live",
   "license": "GPL-3.0-or-later",
@@ -23,7 +23,8 @@
     "dev": "vp dev",
     "build": "vp build",
     "preview": "vp preview",
-    "prepare": "vp config"
+    "prepare": "vp config",
+    "test:douyin-shield": "node --test tests/douyin-shield.test.mjs"
   },
   "dependencies": {
     "vue": "^3.5.35"
